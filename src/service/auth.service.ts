@@ -1,18 +1,16 @@
 import crypto from 'crypto'
-import { UsersRepository } from '../repository/users.repository'
-import { Session } from '../types'
-import { EntityNotFoundError } from '../error/EntityNotFoundError'
-import { BadRequestError } from '../error/BadRequestError'
 import { AuthenticationError } from '../error/AuthenticationError'
+import { EntityNotFoundError } from '../error/EntityNotFoundError'
+import { IUsersRepository, Session } from '../types'
 
 export class AuthService {
-  private static hashIterations: number = 1000000
+  private static hashIterations: number = 100_000
   private static tokenLength: number = 64
 
-  private repository: UsersRepository
+  private repository: IUsersRepository
   private sessionDurationSeconds: number
 
-  constructor(userRepository: UsersRepository, sessionDurationSeconds: number) {
+  constructor(userRepository: IUsersRepository, sessionDurationSeconds: number) {
     this.sessionDurationSeconds = sessionDurationSeconds
     this.repository = userRepository
   }
@@ -82,6 +80,12 @@ export class AuthService {
   }
 
   public async registerUser(email: string, password: string): Promise<Session> {
+    const existing = await this.repository.getUserByEmail(email)
+
+    if (existing) {
+      throw new AuthenticationError('User already exists')
+    }
+
     const { password: hash, salt } = this.hashPassword(password)
     const id = await this.repository.saveUser(email, hash, salt)
     const session = this.createSession(String(id))

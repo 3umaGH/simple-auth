@@ -1,6 +1,6 @@
-import { Session, User } from '../types'
+import { IUsersRepository, Session, User } from '../types'
 
-export class UsersRepository {
+export class UsersRepository implements IUsersRepository {
   private users: Map<number, User> = new Map()
   private sessions: Map<string, Session> = new Map()
 
@@ -14,6 +14,7 @@ export class UsersRepository {
   }
 
   public async saveUser(email: string, hash: string, salt: string) {
+    // Unique email constraint should be enforced at a real DB level
     const id = this.users.size + 1 // Simple auto-increment logic, in real DB this would be handled automatically
     this.users.set(id, { id, email, hash, salt })
     return id
@@ -23,7 +24,6 @@ export class UsersRepository {
     if (!this.users.has(user.id)) {
       throw new Error('User not found')
     }
-
     this.users.set(user.id, user)
   }
 
